@@ -1,0 +1,6 @@
+kafka-python
+sqlalchemy
+asyncpg
+redis
+pydantic
+pydantic-settings

@@ -1,0 +1,5 @@
+fastmcp
+sqlalchemy
+asyncpg
+pydantic
+pydantic-settings
