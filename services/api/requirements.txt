@@ -3,7 +3,7 @@ uvicorn[standard]
 sqlalchemy
 asyncpg
 redis
-kafka-python
+aiokafka
 pydantic
 pydantic-settings
 alembic
