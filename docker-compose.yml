@@ -100,11 +100,12 @@ services:
     build:
       context: ./services/mcp-server
       dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
     depends_on:
-      postgres:
-        condition: service_healthy
+      - api
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/fraud_detect
+      API_URL: http://api:8000
     restart: on-failure
 
   frontend:
