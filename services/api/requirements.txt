@@ -7,3 +7,4 @@ aiokafka
 pydantic
 pydantic-settings
 alembic
+sse-starlette
