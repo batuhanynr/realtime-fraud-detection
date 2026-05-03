@@ -1,10 +1,11 @@
 import asyncio
 import json
 import logging
+import socket
 from datetime import datetime, timedelta, timezone
 
 import redis.asyncio as redis
-from aiokafka import AIOKafkaConsumer
+from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +13,8 @@ from app.config import settings
 from app.database import async_session
 from app.models import FraudEvent, Transaction, TransactionStatus
 
-logging.basicConfig(level=logging.INFO)
+WORKER_ID = socket.gethostname()
+logging.basicConfig(level=logging.INFO, format=f"%(asctime)s [{WORKER_ID}] %(levelname)s:%(name)s:%(message)s")
 logger = logging.getLogger("worker")
 
 redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
@@ -100,7 +102,7 @@ async def check_amount(
     return False
 
 
-async def process_transaction(msg_data: dict):
+async def process_transaction(msg_data: dict, producer: AIOKafkaProducer):
     tx_id = msg_data["transaction_id"]
     user_id = msg_data["user_id"]
     amount = msg_data["amount"]
@@ -111,6 +113,7 @@ async def process_transaction(msg_data: dict):
 
     # Acquire Redis distributed lock
     async with redis_client.lock(lock_key, timeout=10, blocking_timeout=5):
+        logger.info(f"--- LOCK ACQUIRED for user {user_id} (tx: {tx_id}) ---")
         async with async_session() as db:
             logger.info(f"Processing tx {tx_id} for user {user_id}")
 
@@ -144,9 +147,35 @@ async def process_transaction(msg_data: dict):
                 )
                 db.add(fraud_event)
                 await db.commit()
+                await db.refresh(fraud_event)
+
+                # Publish Fraud Alert to Kafka
+                alert_msg = {
+                    "fraud_event_id": fraud_event.id,
+                    "transaction_id": tx_id,
+                    "user_id": user_id,
+                    "violations": {
+                        "velocity": v_violation,
+                        "amount": a_violation,
+                        "location": l_violation,
+                    },
+                    "detected_at": fraud_event.detected_at.isoformat(),
+                }
+
+                try:
+                    await producer.send_and_wait("fraud_alerts", alert_msg)
+                    logger.info(f"Published fraud alert for tx {tx_id} to Kafka.")
+                except Exception as e:
+                    logger.error(f"Failed to publish fraud alert: {e}")
+        logger.info(f"--- LOCK RELEASED for user {user_id} (tx: {tx_id}) ---")
 
 
 async def main():
+    producer = AIOKafkaProducer(
+        bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS,
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+    )
+
     consumer = AIOKafkaConsumer(
         "transactions",
         bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS,
@@ -158,6 +187,8 @@ async def main():
     # Wait until Kafka is ready
     while True:
         try:
+            await producer.start()
+            logger.info("Kafka Producer started successfully.")
             await consumer.start()
             logger.info("Kafka Consumer started successfully.")
             break
@@ -168,11 +199,12 @@ async def main():
     try:
         async for msg in consumer:
             try:
-                await process_transaction(msg.value)
+                await process_transaction(msg.value, producer)
             except Exception as e:
                 logger.error(f"Error processing message: {e}")
     finally:
         await consumer.stop()
+        await producer.stop()
 
 
 if __name__ == "__main__":
