@@ -1,5 +1,5 @@
 aiokafka
-sqlalchemy
+sqlalchemy[asyncio]
 asyncpg
 redis
 pydantic

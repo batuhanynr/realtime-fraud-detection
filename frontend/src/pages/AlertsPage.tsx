@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useRealtime } from '../contexts/RealtimeContext'
+import { useRealtime } from '../contexts/realtime'
 import { Icon } from '../components/Icons'
 
 export function AlertsPage() {

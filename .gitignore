@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 node_modules/
 dist/
 build/
@@ -10,6 +12,5 @@ build/
 CLAUDE.md
 PROJECT_INFO.md
 PROJECT_PLAN.md
-CLAUDE.md
 AGENTS.md
 GEMINI.md

@@ -58,7 +58,7 @@ export function AlertPanel() {
       (a.velocity_violation ? 1 : 0) +
       (a.amount_violation ? 1 : 0) +
       (a.location_violation ? 1 : 0)
-    return Math.min(95, 40 + count * 20 + Math.floor(Math.random() * 10))
+    return Math.min(95, 40 + count * 20)
   }
 
   return (

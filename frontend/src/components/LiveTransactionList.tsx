@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useRealtime } from '../contexts/RealtimeContext'
+import { useRealtime } from '../contexts/realtime'
 import { StatusBadge } from './StatusBadge'
 
 export function LiveTransactionList() {

@@ -9,19 +9,30 @@ import { Icon } from '../components/Icons'
 
 export function UserDetail() {
   const { userId } = useParams<{ userId: string }>()
+  return userId ? <UserTransactions key={userId} userId={userId} /> : null
+}
+
+function UserTransactions({ userId }: { userId: string }) {
   const [txs, setTxs] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (!userId) return
-    setLoading(true)
-    setError(null)
+    let active = true
     fetchUserTransactions(userId)
-      .then(setTxs)
-      .catch((e) => setError(e.message ?? 'Yüklenemedi'))
-      .finally(() => setLoading(false))
+      .then((transactions) => {
+        if (active) setTxs(transactions)
+      })
+      .catch((e) => {
+        if (active) setError(e.message ?? 'Yüklenemedi')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [userId])
 
   useEffect(() => {

@@ -99,7 +99,7 @@ export function FraudRateChart() {
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<SVGSVGElement>) => {
-      if (!svgRef.current) return
+      if (!svgRef.current || data.length === 0) return
       const rect = svgRef.current.getBoundingClientRect()
       const mx = e.clientX - rect.left - (pad.l / W) * rect.width
       const chartW = rect.width * (w / W)
@@ -107,14 +107,14 @@ export function FraudRateChart() {
       const i = Math.round(frac * (data.length - 1))
       setHover({ i, d: data[i] })
     },
-    [data, w, W],
+    [data, pad.l, w, W],
   )
 
   const handleMouseLeave = useCallback(() => setHover(null), [])
 
   const handleTouchMove = useCallback(
     (e: React.TouchEvent<SVGSVGElement>) => {
-      if (!svgRef.current || e.touches.length === 0) return
+      if (!svgRef.current || data.length === 0 || e.touches.length === 0) return
       const touch = e.touches[0]
       const rect = svgRef.current.getBoundingClientRect()
       const mx = touch.clientX - rect.left - (pad.l / W) * rect.width
@@ -123,12 +123,14 @@ export function FraudRateChart() {
       const i = Math.round(frac * (data.length - 1))
       setHover({ i, d: data[i] })
     },
-    [data, w, W],
+    [data, pad.l, w, W],
   )
 
   const handleTouchEnd = useCallback(() => setHover(null), [])
 
   const hx = hover ? xs(hover.i) : null
+  const tooltipX = pad.l + (hx ?? 0)
+  const tooltipLeft = tooltipX > W * 0.65 ? tooltipX - 140 : tooltipX + 14
 
   return (
     <div
@@ -306,73 +308,62 @@ export function FraudRateChart() {
           </g>
         </svg>
 
-        {hover &&
-          (() => {
-            const svgEl = svgRef.current
-            if (!svgEl) return null
-            const rect = svgEl.getBoundingClientRect()
-            const chartW = rect.width * (w / W)
-            const chartX = (pad.l / W) * rect.width
-            const px = chartX + (hover.i / (data.length - 1)) * chartW
-            const left = px > rect.width * 0.65 ? px - 140 : px + 14
-
-            return (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 6,
-                  left,
-                  pointerEvents: 'none',
-                  background: 'var(--card)',
-                  border: '1px solid var(--card-border)',
-                  borderRadius: 8,
-                  padding: '9px 13px',
-                  minWidth: 128,
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
-                  zIndex: 10,
-                }}
-              >
-                <div
+        {hover && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 6,
+              left: tooltipLeft,
+              pointerEvents: 'none',
+              background: 'var(--card)',
+              border: '1px solid var(--card-border)',
+              borderRadius: 8,
+              padding: '9px 13px',
+              minWidth: 128,
+              boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+              zIndex: 10,
+            }}
+          >
+            <div
+              style={{
+                fontSize: 11,
+                color: 'var(--text-muted)',
+                fontFamily: "'JetBrains Mono', monospace",
+                marginBottom: 6,
+              }}
+            >
+              {hover.d.time}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-sub)' }}>Total</span>
+                <span
                   style={{
-                    fontSize: 11,
-                    color: 'var(--text-muted)',
+                    fontSize: 12,
+                    fontWeight: 600,
                     fontFamily: "'JetBrains Mono', monospace",
-                    marginBottom: 6,
+                    color: ACCENT,
                   }}
                 >
-                  {hover.d.time}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-sub)' }}>Total</span>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        fontFamily: "'JetBrains Mono', monospace",
-                        color: ACCENT,
-                      }}
-                    >
-                      {hover.d.total}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-sub)' }}>Suspicious</span>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 600,
-                        fontFamily: "'JetBrains Mono', monospace",
-                        color: FRAUD,
-                      }}
-                    >
-                      {hover.d.suspicious}
-                    </span>
-                  </div>
-                </div>
+                  {hover.d.total}
+                </span>
               </div>
-            )
-          })()}
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-sub)' }}>Suspicious</span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    fontFamily: "'JetBrains Mono', monospace",
+                    color: FRAUD,
+                  }}
+                >
+                  {hover.d.suspicious}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

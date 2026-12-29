@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { useRealtime } from '../contexts/RealtimeContext'
+import { useRealtime } from '../contexts/realtime'
 import { Icon } from './Icons'
 
 const NAV_ITEMS = [
@@ -34,14 +34,14 @@ export function Layout() {
   const [darkMode, setDarkMode] = useState(true)
 
   const currentPath = location.pathname
+  const [previousPath, setPreviousPath] = useState(currentPath)
+  if (previousPath !== currentPath) {
+    setPreviousPath(currentPath)
+    setMobileMenuOpen(false)
+  }
   const pageTitle =
     SCREEN_TITLES[currentPath] ||
     (currentPath.startsWith('/users/') ? 'User Detail' : 'Dashboard')
-
-  // Close mobile menu on route change
-  useEffect(() => {
-    setMobileMenuOpen(false)
-  }, [currentPath])
 
   return (
     <div
